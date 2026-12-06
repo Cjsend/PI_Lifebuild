@@ -1,4 +1,4 @@
-LifeBuild
+# LifeBuild
 
 Organize sua rotina diária em um só lugar: tarefas, hábitos, calendário e gráficos de produtividade.
 
@@ -28,18 +28,18 @@ Limite de tentativas em login e cadastro.
 Possibilidade de encerrar as outras sessões da conta.
 Como rodar localmente
 bash
-1. Clone o repositório e entre na pasta
+# 1. Clone o repositório e entre na pasta
 git clone https://github.com/SEU-USUARIO/LifeBuild.git
 cd LifeBuild
 
-2. Crie o ambiente virtual e instale as dependências
+# 2. Crie o ambiente virtual e instale as dependências
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-3. Configure o ambiente
+# 3. Configure o ambiente
 cp .env.example .env             # Windows: copy .env.example .env
 Edite o .env e defina ADMIN_EMAIL e ADMIN_PASSWORD (12+ caracteres)
-4. Inicie o app
+# 4. Inicie o app
 python app.py
 
 Acesse em http://localhost:5000/. O usuário administrador é criado automaticamente no primeiro start, a partir do .env.
@@ -55,7 +55,7 @@ ADMIN_EMAIL / ADMIN_PASSWORD    Credenciais do administrador
 
 Veja .env.example e .env.vercel.example para a lista completa.
 
-Publicação
+# Publicação
 
 O passo a passo para colocar o site no ar na Vercel, com Neon (Postgres) e Upstash (Redis), está em DEPLOY.md.
 
