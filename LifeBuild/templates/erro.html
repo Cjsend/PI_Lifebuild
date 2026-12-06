@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ {403:L('Acesso negado','Access denied'),404:L('Página não encontrada','Page not found'),429:L('Muitas tentativas','Too many requests')}.get(codigo,L('Erro inesperado','Unexpected error')) }} — LifeBuild{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block content %}
+<section class="auth-box">
+  <h1>{{ {403:L('Acesso negado','Access denied'),404:L('Página não encontrada','Page not found'),429:L('Muitas tentativas','Too many requests')}.get(codigo,L('Algo deu errado','Something went wrong')) }}</h1>
+  <p class="sub">{{ {403:L('Você não tem permissão para acessar esta área.','You do not have permission to access this area.'),404:L('O endereço acessado não existe ou foi movido.','The address you opened does not exist or was moved.'),429:L('Aguarde alguns minutos antes de tentar novamente.','Please wait a few minutes before trying again.')}.get(codigo,L('Tente novamente em instantes.','Please try again in a moment.')) }}</p>
+  <p class="alt"><a class="btn" href="{{ url_for('index') }}">{{ L("Voltar ao início", "Back to home") }}</a></p>
+</section>
+{% endblock %}

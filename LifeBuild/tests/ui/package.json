@@ -1,0 +1,1 @@
+{ "name": "lifebuild-ui-tests", "private": true, "scripts": { "test": "python gen_html.py && node run.js" }, "devDependencies": { "jsdom": "^25.0.0" } }

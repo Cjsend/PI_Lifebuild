@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="{{ 'en' if lang() == 'en' else 'pt-BR' }}">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>LifeBuild</title>
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="description" content="Área privada do LifeBuild." />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml" />
+  <script src="{{ url_for('static', filename='app/boot.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app/app.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='app/motion.css') }}" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+  <div class="app" data-view="hoje" data-theme="light">
+
+    <header class="topbar" role="banner">
+      <a href="#" class="brand" id="brandLink" data-i18n-aria-label="topbar.home" aria-label="Página inicial">
+        <span class="brand-mark" aria-hidden="true">✔</span>
+        <span class="brand-name">Life build</span>
+      </a>
+
+      <div class="spacer"></div>
+      <div class="now" aria-live="off">
+        <span id="todayDate" class="date">--/--/----</span>
+        <span id="nowTime" class="time">--:--</span>
+      </div>
+
+      <div class="top-actions" role="group" data-i18n-aria-label="topbar.quick" aria-label="Ações rápidas">
+        
+        
+        <a class="avatar" href="#" id="btnOpenConfig" aria-label="Abrir conta">
+          <img src="{{ url_for('static', filename='img/avatar-default.svg') }}" alt="" width="34" height="34"
+            id="topAvatar" />
+        </a>
+        <span class="user-chip" data-i18n-aria-label="topbar.session" aria-label="Sessão ativa">{{ nome }}{% if
+          conta.papel == 'admin' %} <span class="badge">ADM</span>{% endif %}</span>
+        <form method="post" action="{{ url_for('logout') }}" class="logout-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn ghost" type="submit" data-i18n="topbar.logout">Sair</button>
+        </form>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main class="content" id="conteudo">
+        <header class="content-header">
+          <h1 class="view-title" id="viewTitle" data-i18n="view.hoje">Hoje</h1>
+          <div class="view-actions">
+            <div class="filter-bar" id="filterBar" hidden>
+              <span class="filter-chip" id="filterChip"></span>
+              <button type="button" class="btn ghost small" id="btnClearFilters" data-i18n="filter.limpar">Limpar
+                filtros</button>
+            </div>
+          </div>
+        </header>
+
+        <section class="filters" id="filtersBar" data-i18n-aria-label="menu.filtros" aria-label="Filtros">
+          <div class="chip-row" role="group" data-i18n-aria-label="menu.filtros" aria-label="Filtros">
+            <a class="menu-link chip" href="#" data-filter="pendentes" data-i18n="filter.pendentes">Pendentes</a>
+            <a class="menu-link chip" href="#" data-filter="concluidas" data-i18n="filter.concluidas">Concluídas</a>
+            <a class="menu-link chip" href="#" data-filter="alta" data-i18n="filter.alta">Prioridade alta</a>
+            <a class="menu-link chip" href="#" data-filter="media" data-i18n="filter.media">Prioridade média</a>
+            <a class="menu-link chip" href="#" data-filter="baixa" data-i18n="filter.baixa">Prioridade baixa</a>
+            <a class="menu-link chip" href="#" data-filter="semData" data-i18n="filter.semData">Sem data</a>
+          </div>
+          <div class="chip-row" data-i18n-aria-label="menu.etiquetas" aria-label="Etiquetas" role="group">
+            <ul class="tags" role="list" id="tagList"></ul>
+            <button type="button" class="chip chip-add" id="btnAddTag" data-i18n="button.novaEtiqueta">+ Nova
+              etiqueta</button>
+          </div>
+        </section>
+
+        <!-- Views principais -->
+        <section class="view is-active" id="viewHoje" data-viewmode="lista" aria-labelledby="viewTitle">
+          <ul class="task-list" id="taskListToday" role="list"></ul>
+          <section class="charts-panel" id="chartsPanel" aria-labelledby="chartsPanelTitle">
+            <h2 class="charts-panel-title" id="chartsPanelTitle" data-i18n="chart.panelTitle">Seu progresso</h2>
+            <div class="charts-grid">
+              <!-- Gráfico de Barras - Progresso Semanal -->
+              <div class="chart-container">
+                <h3 class="chart-title" data-i18n="chart.weeklyProgress">Progresso Semanal de Tarefas</h3>
+                <div class="chart-wrapper">
+                  <canvas id="weeklyProgressChart"></canvas>
+                </div>
+                <p class="info-text" data-i18n="chart.infoWeekly">Acompanhe sua produtividade ao longo da semana</p>
+              </div>
+
+              <!-- Gráfico de Pizza - Distribuição de Tempo -->
+              <div class="chart-container">
+                <h3 class="chart-title" data-i18n="chart.timeDistribution">Distribuição do Tempo</h3>
+                <div class="chart-wrapper">
+                  <canvas id="timeDistributionChart"></canvas>
+                </div>
+                <p class="info-text" data-i18n="chart.infoTime">Veja como você distribui seu tempo entre diferentes
+                  atividades</p>
+              </div>
+
+              <!-- Gráfico de Linha - Hábitos ao Longo do Tempo -->
+              <div class="chart-container">
+                <h3 class="chart-title" data-i18n="chart.habitsOverTime">Evolução de Hábitos</h3>
+                <div class="chart-wrapper">
+                  <canvas id="habitsOverTimeChart"></canvas>
+                </div>
+                <p class="info-text" data-i18n="chart.infoHabits">Monitore a consistência dos seus hábitos ao longo do
+                  tempo</p>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" id="viewTodasRotinas" data-viewmode="lista" aria-labelledby="viewTitle">
+          <ul class="task-list" role="list"></ul>
+        </section>
+
+        <section class="view" id="viewQuadro" data-viewmode="quadro" aria-labelledby="viewTitle">
+          <div class="board" role="region" data-i18n-aria-label="board.aria" aria-label="Quadro de tarefas">
+            <div class="column" data-col="todo" data-i18n-aria-label="status.todo" aria-label="A fazer">
+              <header class="column-header">
+                <h2 data-i18n="status.todo">A fazer</h2>
+                <button class="btn small ghost" data-add-to="todo" data-i18n="button.adicionarTarefa">+
+                  Adicionar</button>
+              </header>
+              <ul class="card-list" role="list" aria-describedby="todoCount"></ul>
+              <div id="todoCount" class="count" aria-live="polite">0 itens</div>
+            </div>
+            <div class="column" data-col="doing" data-i18n-aria-label="status.doing" aria-label="Em progresso">
+              <header class="column-header">
+                <h2 data-i18n="status.doing">Em progresso</h2>
+                <button class="btn small ghost" data-add-to="doing" data-i18n="button.adicionarTarefa">+
+                  Adicionar</button>
+              </header>
+              <ul class="card-list" role="list" aria-describedby="doingCount"></ul>
+              <div id="doingCount" class="count" aria-live="polite">0 itens</div>
+            </div>
+            <div class="column" data-col="done" data-i18n-aria-label="status.done" aria-label="Concluído">
+              <header class="column-header">
+                <h2 data-i18n="status.done">Concluído</h2>
+                <button class="btn small ghost" data-add-to="done" data-i18n="button.adicionarTarefa">+
+                  Adicionar</button>
+              </header>
+              <ul class="card-list" role="list" aria-describedby="doneCount"></ul>
+              <div id="doneCount" class="count" aria-live="polite">0 itens</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="viewCalendario" data-viewmode="calendario" aria-labelledby="viewTitle">
+          <div class="cal-layout">
+            <section class="cal-card" aria-labelledby="calCardTitle">
+              <header class="cal-card-head">
+                <h2 id="calCardTitle" data-i18n="view.calendario">Calendário</h2>
+                <span class="cal-badge" id="calBadge" aria-live="polite"></span>
+              </header>
+              <div class="cal-surface">
+                <div class="cal-range" id="calRange">
+                  <div class="cal-field is-active">
+                    <span class="cal-field-label" data-i18n="cal.from">DE</span>
+                    <strong id="calFrom">—</strong>
+                  </div>
+                  <div class="cal-field">
+                    <span class="cal-field-label" data-i18n="cal.to">ATÉ</span>
+                    <strong id="calTo">—</strong>
+                  </div>
+                </div>
+                <div class="cal-month-row">
+                  <h3 class="cal-month" id="calTitle">Mês Ano</h3>
+                  <div class="cal-nav">
+                    <button type="button" class="cal-nav-btn" id="calPrev" data-i18n-aria-label="calendar.mesAnterior"
+                      aria-label="Mês anterior">‹</button>
+                    <button type="button" class="cal-nav-btn" id="calNext" data-i18n-aria-label="calendar.proximoMes"
+                      aria-label="Próximo mês">›</button>
+                  </div>
+                </div>
+                <div class="calendar-grid" id="calendarGrid" role="group" data-i18n-aria-label="view.calendario"
+                  aria-label="Calendário"></div>
+              </div>
+              <footer class="cal-chips" role="group" data-i18n-aria-label="cal.shortcuts" aria-label="Atalhos">
+                <button type="button" class="cal-chip" data-cal-chip="today" data-i18n="cal.chip.today">Hoje</button>
+                <button type="button" class="cal-chip" data-cal-chip="weekend" data-i18n="cal.chip.weekend">Fim de
+                  semana</button>
+                <button type="button" class="cal-chip" data-cal-chip="3" data-i18n="cal.chip.3d">3 dias</button>
+                <button type="button" class="cal-chip" data-cal-chip="7" data-i18n="cal.chip.1w">1 semana</button>
+                <button type="button" class="cal-chip" data-cal-chip="14" data-i18n="cal.chip.2w">2 semanas</button>
+                <button type="button" class="cal-clear" data-cal-chip="clear" data-i18n="cal.clear">Limpar</button>
+              </footer>
+            </section>
+
+            <aside class="day-panel" id="dayPanel" tabindex="-1" aria-labelledby="dayPanelTitle">
+              <div class="sheet-grabber" aria-hidden="true"></div>
+              <header class="day-panel-head">
+                <div>
+                  <h3 id="dayPanelTitle" data-i18n="day.pick">Escolha um dia</h3>
+                  <p id="daySummary" class="muted"></p>
+                </div>
+                <button type="button" class="btn icon only day-close" id="dayClose" data-i18n-aria-label="day.close"
+                  data-i18n-aria-label="day.close" aria-label="Fechar">✕</button>
+              </header>
+              <div id="dayBody" class="day-body"></div>
+              <button type="button" class="btn day-add" id="dayAdd" data-i18n="day.add">+ Adicionar rotina</button>
+            </aside>
+          </div>
+          <div class="day-backdrop" id="dayBackdrop" hidden></div>
+        </section>
+        <section class="view" id="viewConfig" data-viewmode="config" aria-labelledby="viewTitle">
+          <div class="config-body">
+            <div class="profile-container">
+              <div class="profile-banner"></div>
+              <section class="profile-header">
+                <img src="{{ url_for('static', filename='img/avatar-default.svg') }}" data-i18n-alt="account.photoAlt"
+                  alt="Foto do perfil" class="profile-photo" width="96" height="96" />
+                <input type="file" id="profilePhotoInput" accept="image/*" hidden />
+              </section>
+
+              <section class="account-info" aria-labelledby="tituloConta">
+                <h2 id="tituloConta" class="config-title" data-i18n="account.title">Minha conta</h2>
+                <dl class="account-list">
+                  <div class="info-item">
+                    <dt data-i18n="account.name">Nome exibido</dt>
+                    <dd class="info-field"><span id="displayName">{{ conta.nome }}</span>
+                      <button type="button" class="edit-btn" id="btnEditName" data-i18n="account.edit">Editar</button>
+                    </dd>
+                  </div>
+                  <div class="info-item">
+                    <dt data-i18n="account.email">E-mail</dt>
+                    <dd class="info-field"><span id="userEmail">{{ conta.emailMascarado }}</span>
+                      <button type="button" class="link" id="showEmail" aria-pressed="false"
+                        data-i18n="profile.mostrar">Mostrar</button>
+                    </dd>
+                  </div>
+                  <div class="info-item">
+                    <dt data-i18n="account.role">Perfil</dt>
+                    <dd class="info-field"><span id="accountRole" data-role="{{ conta.papel }}">{{ 'Administrador' if
+                        conta.papel == 'admin' else 'Usuário' }}</span>{% if conta.papel == 'admin' %}<a class="link"
+                        href="{{ url_for('admin_painel') }}" data-i18n="account.openPanel">Abrir painel</a>{% endif %}
+                    </dd>
+                  </div>
+                  <div class="info-item">
+                    <dt data-i18n="account.id">ID da conta</dt>
+                    <dd class="info-field"><span id="accountId">{{ conta.id }}</span></dd>
+                  </div>
+                  <div class="info-item">
+                    <dt data-i18n="account.created">Conta criada em</dt>
+                    <dd class="info-field"><time id="createdAt" datetime="{{ conta.criadoEm or '' }}">{{
+                        conta.criadoEm[:10] if conta.criadoEm else '—' }}</time></dd>
+                  </div>
+                  <div class="info-item">
+                    <dt data-i18n="account.session">Sessão</dt>
+                    <dd class="info-field"><span id="sessionInfo"
+                        data-persistent="{{ 'true' if conta.sessao.persistente else 'false' }}">Ativa neste dispositivo</span></dd>
+                  </div>
+                </dl>
+                <form method="post" action="{{ url_for('logout') }}" class="logout-form account-logout">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn ghost" type="submit" data-i18n="topbar.logout">Sair</button>
+                </form>
+              </section>
+            </div>
+
+            <section class="security-box" aria-labelledby="tituloSeg">
+              <h2 id="tituloSeg" class="config-title" data-i18n="security.title">Segurança</h2>
+              <p class="muted" data-i18n="security.note">Ações críticas pedem sua senha atual.</p>
+              <form id="formSessoes" class="stack">
+                <label for="senhaSessoes" data-i18n="security.current">Senha atual</label>
+                <input type="password" id="senhaSessoes" autocomplete="current-password" required>
+                <button class="btn secondary" type="submit" data-i18n="security.endSessions">Encerrar outras
+                  sessões</button>
+              </form>
+              <p id="segFeedback" class="muted" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="config-appearance" aria-labelledby="tituloAparencia">
+              <h2 id="tituloAparencia" class="config-title" data-i18n="account.appearance">Idioma e tema</h2>
+              <div class="config-option">
+                <span class="opt-label" data-i18n="account.theme">Tema</span>
+                <div class="theme-switch" id="themeSwitch" role="radiogroup" data-i18n-aria-label="topbar.theme"
+          aria-label="Tema da interface">
+          <span class="theme-thumb" aria-hidden="true"></span>
+          <button type="button" role="radio" aria-checked="false" data-theme-value="light"
+            data-i18n-aria-label="theme.lightLabel" data-i18n-title="theme.light" aria-label="Tema claro"
+            title="Tema claro"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+            </svg></button>
+          <button type="button" role="radio" aria-checked="false" data-theme-value="system"
+            data-i18n-aria-label="theme.systemLabel" data-i18n-title="theme.system" aria-label="Seguir o sistema"
+            title="Seguir o sistema"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="12" rx="2" />
+              <path d="M8 20h8M12 16v4" />
+            </svg></button>
+          <button type="button" role="radio" aria-checked="false" data-theme-value="dark"
+            data-i18n-aria-label="theme.darkLabel" data-i18n-title="theme.dark" aria-label="Tema escuro"
+            title="Tema escuro"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+            </svg></button>
+        </div>
+              </div>
+              <div class="config-option">
+                <span class="opt-label" data-i18n="account.language">Idioma</span>
+                <div class="theme-switch lang-switch" id="langToggle" role="radiogroup" data-i18n-aria-label="lang.group" aria-label="Idioma">
+          <span class="theme-thumb" aria-hidden="true"></span>
+          <button type="button" role="radio" aria-checked="true" data-lang="pt-BR" lang="pt-BR" title="Português">PT</button>
+          <button type="button" role="radio" aria-checked="false" data-lang="en-US" lang="en" title="English">EN</button>
+        </div>
+              </div>
+            </section>
+
+            <dialog id="dlgName" aria-labelledby="dlgNameTitulo">
+              <form method="dialog" id="formName" class="stack">
+                <h2 id="dlgNameTitulo" data-i18n="account.editName">Editar nome exibido</h2>
+                <label for="inputName" data-i18n="account.nameLabel">Nome</label>
+                <input id="inputName" type="text" minlength="2" maxlength="60" required>
+                <div class="form-actions">
+                  <button class="btn primary" value="ok" data-i18n="button.salvar">Salvar</button>
+                  <button class="btn secondary" value="cancel" formnovalidate
+                    data-i18n="button.cancelar">Cancelar</button>
+                </div>
+              </form>
+            </dialog>
+          </div>
+        </section>
+
+        <aside class="details" id="detailsPanel" data-i18n-aria-label="details.aria" aria-label="Detalhes da rotina"
+          aria-hidden="true">
+          <header class="details-header">
+            <h2 id="detailsTitle" data-i18n="details.title">Detalhes</h2>
+            <button class="btn icon only" id="detailsClose" data-i18n-aria-label="day.close"
+              aria-label="Fechar">✕</button>
+          </header>
+          <div class="details-body">
+            <form class="details-form" id="detailsForm">
+              <label class="field">
+                <span data-i18n="details.titulo">Título</span>
+                <input type="text" id="taskTitle" data-i18n-placeholder="ph.routineName" placeholder="Nome da rotina"
+                  required />
+              </label>
+              <label class="field">
+                <span data-i18n="details.descricao">Descrição</span>
+                <textarea id="taskDesc" rows="6" data-i18n-placeholder="details.descricao"
+                  placeholder="Detalhes, comentários, notas..."></textarea>
+              </label>
+              <div class="grid two">
+                <label class="field">
+                  <span data-i18n="details.data">Data</span>
+                  <input type="date" id="taskDate" />
+                </label>
+                <label class="field">
+                  <span data-i18n="details.hora">Hora</span>
+                  <input type="time" id="taskTime" />
+                </label>
+              </div>
+              <div class="grid two">
+                <label class="field">
+                  <span data-i18n="details.prioridade">Prioridade</span>
+                  <select id="taskPriority">
+                    <option value="low" data-i18n="priority.baixa">Baixa</option>
+                    <option value="medium" selected data-i18n="priority.media">Média</option>
+                    <option value="high" data-i18n="priority.alta">Alta</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-i18n="details.etiqueta">Etiqueta</span>
+                  <input type="text" id="taskTag" list="datalistTags" data-i18n-placeholder="details.etiqueta"
+                    placeholder="#pessoal, #trabalho" />
+                  <datalist id="datalistTags"></datalist>
+                </label>
+              </div>
+              <div class="actions">
+                <button type="button" class="btn danger ghost" id="btnDeleteTask"
+                  data-i18n="button.excluir">Excluir</button>
+                <div class="spacer"></div>
+                <button type="button" class="btn ghost" id="btnDuplicateTask"
+                  data-i18n="button.duplicar">Duplicar</button>
+                <button type="submit" class="btn" id="btnSaveTask" data-i18n="button.salvar">Salvar</button>
+              </div>
+            </form>
+          </div>
+        </aside>
+
+        <!-- Modal para período personalizado -->
+        <dialog class="modal" id="modalCustomPeriod" aria-labelledby="modalCustomPeriodTitle" aria-modal="true">
+          <form method="dialog" class="modal-content" id="customPeriodForm">
+            <header class="modal-header">
+              <h2 id="modalCustomPeriodTitle" data-i18n="modal.periodoPersonalizado">Adicionar rotina com período
+                personalizado</h2>
+              <button class="btn icon only" value="cancel" data-i18n-aria-label="day.close"
+                aria-label="Fechar">✕</button>
+            </header>
+            <div class="modal-body">
+              <label class="field">
+                <span data-i18n="details.titulo">Título</span>
+                <input type="text" id="customTitle" data-i18n-placeholder="ph.routineName" placeholder="Nome da rotina"
+                  required />
+              </label>
+              <label class="field">
+                <span data-i18n="details.descricao">Descrição</span>
+                <textarea id="customDesc" rows="3" data-i18n-placeholder="details.descricao"
+                  placeholder="Detalhes da rotina..."></textarea>
+              </label>
+
+              <div class="field">
+                <span data-i18n="modal.tipoPeriodo">Tipo de período</span>
+                <div class="period-type-selector">
+                  <label class="period-type-option">
+                    <input type="radio" name="periodType" value="range" checked />
+                    <span data-i18n="modal.periodo">Período (início e fim)</span>
+                  </label>
+                  <label class="period-type-option">
+                    <input type="radio" name="periodType" value="specific" />
+                    <span data-i18n="modal.diasEspecificos">Dias específicos</span>
+                  </label>
+                  <label class="period-type-option">
+                    <input type="radio" name="periodType" value="recurring" />
+                    <span data-i18n="modal.recorrente">Recorrente (semanal/mensal)</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Período por intervalo -->
+              <div class="period-section" id="periodRangeSection">
+                <div class="grid two">
+                  <label class="field">
+                    <span data-i18n="modal.dataInicio">Data de início</span>
+                    <input type="date" id="customStartDate" required />
+                  </label>
+                  <label class="field">
+                    <span data-i18n="modal.dataTermino">Data de término</span>
+                    <input type="date" id="customEndDate" required />
+                  </label>
+                </div>
+                <div class="field">
+                  <span data-i18n="modal.repetirDias">Repetir nos dias da semana</span>
+                  <div class="weekday-selector">
+                    <label class="weekday-option"><input type="checkbox" value="0" /> <span
+                        data-i18n="weekday.dom">Dom</span></label>
+                    <label class="weekday-option"><input type="checkbox" value="1" checked /> <span
+                        data-i18n="weekday.seg">Seg</span></label>
+                    <label class="weekday-option"><input type="checkbox" value="2" checked /> <span
+                        data-i18n="weekday.ter">Ter</span></label>
+                    <label class="weekday-option"><input type="checkbox" value="3" checked /> <span
+                        data-i18n="weekday.qua">Qua</span></label>
+                    <label class="weekday-option"><input type="checkbox" value="4" checked /> <span
+                        data-i18n="weekday.qui">Qui</span></label>
+                    <label class="weekday-option"><input type="checkbox" value="5" checked /> <span
+                        data-i18n="weekday.sex">Sex</span></label>
+                    <label class="weekday-option"><input type="checkbox" value="6" /> <span
+                        data-i18n="weekday.sab">Sáb</span></label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Dias específicos -->
+              <div class="period-section" id="periodSpecificSection" style="display:none;">
+                <label class="field">
+                  <span data-i18n="modal.selecionarDatas">Selecionar datas</span>
+                  <div id="specificDatesContainer">
+                    <div class="date-input-row">
+                      <input type="date" class="specific-date" />
+                      <button type="button" class="btn icon only remove-date" data-i18n-aria-label="modal.removeDate"
+                        aria-label="Remover data">✕</button>
+                    </div>
+                  </div>
+                  <button type="button" class="btn small ghost" id="addDateBtn" data-i18n="modal.adicionarData">+
+                    Adicionar
+                    data</button>
+                </label>
+              </div>
+
+              <!-- Recorrência -->
+              <div class="period-section" id="periodRecurringSection" style="display:none;">
+                <div class="grid two">
+                  <label class="field">
+                    <span data-i18n="modal.inicio">Início</span>
+                    <input type="date" id="recurringStartDate" />
+                  </label>
+                  <label class="field">
+                    <span data-i18n="modal.frequencia">Frequência</span>
+                    <select id="recurringFrequency">
+                      <option value="daily" data-i18n="frequency.daily">Diária</option>
+                      <option value="weekly" selected data-i18n="frequency.weekly">Semanal</option>
+                      <option value="monthly" data-i18n="frequency.monthly">Mensal</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="field" id="recurringIntervalField">
+                  <span data-i18n="modal.repetirCada">Repetir a cada</span>
+                  <input type="number" id="recurringInterval" min="1" value="1" />
+                  <span id="intervalUnit">semana(s)</span>
+                </div>
+                <div class="field" id="recurringEndOptions">
+                  <span data-i18n="modal.terminar">Terminar</span>
+                  <div>
+                    <label><input type="radio" name="recurringEnd" value="never" checked /> <span
+                        data-i18n="modal.nunca">Nunca</span></label>
+                    <label><input type="radio" name="recurringEnd" value="after" /> <span
+                        data-i18n="modal.aposOcorrencias">Após</span> <input type="number" id="recurringOccurrences"
+                        min="1" value="10" disabled /> <span
+                        data-i18n="modal.aposOcorrencias">ocorrências</span></label>
+                    <label><input type="radio" name="recurringEnd" value="on" /> <span
+                        data-i18n="modal.emData">Em</span>
+                      <input type="date" id="recurringEndDate" disabled /></label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid two">
+                <label class="field">
+                  <span data-i18n="details.hora">Hora (opcional)</span>
+                  <input type="time" id="customTime" />
+                </label>
+                <label class="field">
+                  <span data-i18n="details.prioridade">Prioridade</span>
+                  <select id="customPriority">
+                    <option value="low" data-i18n="priority.baixa">Baixa</option>
+                    <option value="medium" selected data-i18n="priority.media">Média</option>
+                    <option value="high" data-i18n="priority.alta">Alta</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span data-i18n="details.etiqueta">Etiqueta</span>
+                <input type="text" id="customTag" data-i18n-placeholder="details.etiqueta" placeholder="#pessoal" />
+              </label>
+            </div>
+            <footer class="modal-footer">
+              <button class="btn ghost" value="cancel" data-i18n="button.cancelar">Cancelar</button>
+              <button class="btn" value="confirm" data-i18n="modal.criarRotina">Criar rotina</button>
+            </footer>
+          </form>
+        </dialog>
+
+        <dialog class="modal small" id="modalAddTag" aria-labelledby="modalAddTagTitle" aria-modal="true">
+          <form method="dialog" class="modal-content" id="addTagForm">
+            <header class="modal-header">
+              <h2 id="modalAddTagTitle" data-i18n="modal.novaEtiqueta">Nova etiqueta</h2>
+              <button class="btn icon only" value="cancel" data-i18n-aria-label="day.close"
+                aria-label="Fechar">✕</button>
+            </header>
+            <div class="modal-body">
+              <label class="field">
+                <span data-i18n="modal.nomeEtiqueta">Nome da etiqueta</span>
+                <input type="text" id="tagName" data-i18n-placeholder="modal.nomeEtiqueta" placeholder="Ex.: fitness"
+                  required />
+              </label>
+              <label class="field">
+                <span data-i18n="modal.cor">Cor</span>
+                <input type="color" id="tagColor" value="#4f46e5" />
+              </label>
+            </div>
+            <footer class="modal-footer">
+              <button class="btn ghost" value="cancel" data-i18n="button.cancelar">Cancelar</button>
+              <button class="btn" value="confirm" data-i18n="button.adicionar">Adicionar</button>
+            </footer>
+          </form>
+        </dialog>
+
+        <div class="toasts" id="toasts" aria-live="polite" aria-atomic="true"></div>
+
+      </main>
+    </div>
+
+    <footer class="footer" role="contentinfo">
+      <small>© {{ now_year() }} LifeBuild</small>
+    </footer>
+
+    <!-- Barra inferior flutuante "Liquid Glass" -->
+    <nav class="bottom-nav" id="bottomNav" data-i18n-aria-label="nav.aria" aria-label="Navegação principal">
+      <span class="nav-indicator" aria-hidden="true"></span>
+      <a class="menu-link nav-item is-active" href="#viewHoje" data-view="hoje" data-i18n-aria-label="view.hoje"
+        aria-label="Hoje" aria-current="page">
+        <svg class="nav-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+        <span class="nav-label" data-i18n="nav.hoje">Hoje</span></a>
+      <a class="menu-link nav-item" href="#viewTodasRotinas" data-view="todasRotinas"
+        data-i18n-aria-label="view.todasRotinas" aria-label="Todas as Rotinas">
+        <svg class="nav-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 6h11M9 12h11M9 18h11" />
+          <path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" />
+        </svg>
+        <span class="nav-label" data-i18n="nav.todas">Rotinas</span></a>
+      <a class="menu-link nav-item" href="#viewCalendario" data-view="calendario" data-i18n-aria-label="view.calendario"
+        aria-label="Calendário">
+        <svg class="nav-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+          <path d="M3.5 10h17M8 3v4M16 3v4" />
+        </svg>
+        <span class="nav-label" data-i18n="nav.calendario">Calendário</span></a>
+      <a class="menu-link nav-item" href="#viewConfig" data-view="config" data-i18n-aria-label="view.config"
+        aria-label="Conta">
+        <svg class="nav-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8.5" r="3.7" />
+          <path d="M4.5 20c.8-3.6 3.8-5.6 7.5-5.6s6.7 2 7.5 5.6" />
+        </svg>
+        <span class="nav-label" data-i18n="nav.conta">Conta</span></a>
+    </nav>
+  </div>
+
+  <template id="tplTaskItem">
+    <li class="task" draggable="true">
+      <label class="checkbox">
+        <input type="checkbox" />
+        <span class="check"></span>
+      </label>
+      <div class="task-main">
+        <div class="task-title" data-i18n="tpl.newRoutine">Nova rotina</div>
+        <div class="task-meta">
+          <span class="due" data-i18n="filter.semData">Sem data</span>
+          <span class="priority medium" data-i18n="priority.media">Média</span>
+          <span class="tag" data-i18n="tag.geral">#geral</span>
+        </div>
+      </div>
+      <button class="btn icon only task-open" data-i18n-aria-label="button.openDetails"
+        aria-label="Abrir detalhes">›</button>
+    </li>
+  </template>
+
+  <template id="tplBoardCard">
+    <li class="card" draggable="true">
+      <header class="card-head">
+        <span class="status" aria-hidden="true"></span>
+        <h3 class="card-title" data-i18n="tpl.newTask">Nova tarefa</h3>
+      </header>
+      <div class="card-meta">
+        <span class="due" data-i18n="filter.semData">Sem data</span>
+        <span class="priority medium" data-i18n="priority.media">Média</span>
+        <span class="tag" data-i18n="tag.geral">#geral</span>
+      </div>
+      <footer class="card-actions">
+        <button class="btn tiny ghost" data-i18n="button.detalhes">Detalhes</button>
+        <button class="btn tiny ghost" data-i18n="button.concluir">Concluir</button>
+      </footer>
+    </li>
+  </template>
+
+  <template id="tplToast">
+    <div class="toast">
+      <div class="toast-content"></div>
+      <button class="btn icon only toast-close" data-i18n-aria-label="day.close" aria-label="Fechar">✕</button>
+    </div>
+  </template>
+
+  <script type="application/json" id="lb-boot">{{ conta | tojson }}</script>
+  <script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='app/app.js') }}"></script>
+</body>
+
+</html>
