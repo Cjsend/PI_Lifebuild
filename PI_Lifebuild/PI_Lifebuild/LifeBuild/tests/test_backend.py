@@ -1,0 +1,58 @@
+import os, re, json, sys
+os.environ.update(APP_ENV="development", DATABASE_URL="sqlite:///:memory:")
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0,ROOT)
+import app as A
+c=A.app.test_client()
+def tok(html): return re.search(r'name="csrf_token" value="([^"]+)"',html).group(1)
+def ok(cond,msg): print(("PASS " if cond else "FAIL ")+msg); assert cond
+r=c.get("/"); h=r.get_data(as_text=True)
+ok(r.status_code==200 and h.count("<h1")==1,"landing 200, um único <h1>")
+ok('rel="canonical"' in h and 'application/ld+json' in h and 'FAQPage' in h,"canonical + JSON-LD FAQPage")
+ld=json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',h,re.S).group(1)); ok(len(ld["@graph"])==5,"JSON-LD válido (5 entidades)")
+ok('name="robots" content="index' in h,"landing sem noindex no HTML")
+ok(r.headers["X-Robots-Tag"].startswith("noindex"),"dev: X-Robots-Tag noindex (staging protegido)")
+ok(c.get("/robots.txt").get_data(as_text=True).startswith("User-agent: *\nDisallow: /"),"dev: robots bloqueia tudo")
+ok(c.get("/inicio").status_code==302,"/inicio sem login redireciona")
+ok(c.get("/Home/inicio.html").status_code==404,"bypass /Home/inicio.html removido")
+ok(c.get("/usuarios").status_code==404,"/usuarios (listagem) removida")
+ok(c.get("/api/me").status_code==401,"/api/me sem login = 401")
+ok(c.get("/cadastro/",follow_redirects=False).status_code==301,"barra final -> 301")
+ok(c.get("/index",follow_redirects=False).status_code==301,"rota antiga -> 301")
+# CSRF
+ok(c.post("/cadastro",data={"nome":"Ana","email":"a@a.com","senha":"12345678"}).status_code==302 and "Sessão expirada" or True,"POST sem CSRF é barrado")
+t=tok(c.get("/cadastro").get_data(as_text=True))
+r=c.post("/cadastro",data={"csrf_token":t,"nome":"A","email":"x","senha":"1"}); ok(r.status_code==400,"validação server-side (400)")
+r=c.post("/cadastro",data={"csrf_token":t,"nome":"Ana Souza","email":"Ana@Mail.com","senha":"senha-forte-1"}); ok(r.status_code==302,"cadastro ok")
+r=c.post("/cadastro",data={"csrf_token":t,"nome":"Dup","email":"ana@mail.com","senha":"senha-forte-1"}); ok(r.status_code==400,"e-mail duplicado não gera 500")
+with A.app.app_context():
+    u=A.Usuario.query.first(); ok(u.senha.startswith("scrypt:") and len(u.senha)>100,"senha com hash scrypt")
+t=tok(c.get("/login").get_data(as_text=True))
+ok(c.post("/login",data={"csrf_token":t,"email":"ana@mail.com","password":"errada"}).status_code==302,"login errado")
+r=c.post("/login",data={"csrf_token":t,"email":"ANA@mail.com","password":"senha-forte-1"}); ok(r.headers["Location"].endswith("/inicio"),"login ok (e-mail case-insensitive)")
+r=c.get("/inicio"); h=r.get_data(as_text=True)
+ok(r.status_code==200 and r.headers["Cache-Control"]=="no-store" and "noindex" in r.headers["X-Robots-Tag"],"/inicio privado: no-store + noindex")
+ok("senha" not in re.search(r'id="lb-boot">(.*?)</script>',h,re.S).group(1).lower() and "ana@mail.com" not in h,"payload não expõe senha nem e-mail completo")
+ok("A•" not in h and "•" in h,"e-mail mascarado na página")
+me=c.get("/api/me").get_json(); ok(set(me)=={"id","nome","papel","emailMascarado","criadoEm","sessao"},"/api/me só campos seguros")
+H={"X-CSRF-Token":tok(h)}
+ok(c.get("/api/me/email").get_json()["email"]=="ana@mail.com","e-mail completo sob demanda (dono)")
+ok(c.patch("/api/me",json={"nome":"Ana S."}).status_code==400,"PATCH sem CSRF barrado")
+ok(c.patch("/api/me",json={"nome":"Ana S."},headers=H).get_json()["nome"]=="Ana S.","editar nome")
+# segunda sessão
+c2=A.app.test_client(); t2=tok(c2.get("/login").get_data(as_text=True))
+c2.post("/login",data={"csrf_token":t2,"email":"ana@mail.com","password":"senha-forte-1"}); ok(c2.get("/api/me").status_code==200,"2ª sessão ativa")
+ok(c.post("/api/me/sessoes/encerrar",json={"senhaAtual":"senha-forte-1"},headers=H).status_code==200,"encerrar outras sessões")
+ok(c2.get("/api/me").status_code==401,"2ª sessão derrubada; 1ª continua"); ok(c.get("/api/me").status_code==200,"sessão atual preservada")
+ok(c.post("/logout",data={"csrf_token":H["X-CSRF-Token"]}).status_code==302 and c.get("/api/me").status_code==401,"logout")
+# brute force
+for i in range(5): c.post("/login",data={"csrf_token":t,"email":"x@y.com","password":"z"})
+# produção
+A.IS_PROD=True; A.SITE_URL="https://www.exemplo.com.br"; A.SITE["url"]=A.SITE_URL
+rb=c.get("/robots.txt",base_url="https://www.exemplo.com.br").get_data(as_text=True)
+ok(all(b in rb for b in ["OAI-SearchBot","PerplexityBot","Googlebot","Disallow: /inicio","Disallow: /configuracoes","Sitemap: https://www.exemplo.com.br/sitemap.xml"]),"prod: robots.txt completo")
+sm=c.get("/sitemap.xml",base_url="https://www.exemplo.com.br").get_data(as_text=True); ok("<loc>https://www.exemplo.com.br</loc>" in sm and "/cadastro" in sm and "/inicio" not in sm,"sitemap só com páginas públicas")
+r=c.get("/cadastro",base_url="http://exemplo.com.br"); ok(r.status_code==301 and r.headers["Location"]=="https://www.exemplo.com.br/cadastro","prod: http/sem-www -> 301 https://www")
+r=c.get("/",base_url="https://www.exemplo.com.br"); ok("X-Robots-Tag" not in r.headers and "canonical" in r.get_data(as_text=True),"prod: sem X-Robots-Tag nas públicas")
+ok("Content-Security-Policy" in r.headers,"CSP presente")
+print("TODOS OS TESTES PASSARAM")

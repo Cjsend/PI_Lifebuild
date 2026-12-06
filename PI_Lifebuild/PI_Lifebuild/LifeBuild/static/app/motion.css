@@ -1,0 +1,66 @@
+/* LifeBuild — movimento e acabamento. Carregado depois de app.css.
+   Regra: animações respondem a uma ação (trocar de tela, abrir painel, clicar);
+   nada se mexe sozinho. Tudo é desligado com prefers-reduced-motion. */
+
+:root { --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-spring: cubic-bezier(.34, 1.4, .64, 1); }
+
+/* Acabamento */
+h1, h2, h3 { text-wrap: balance; }
+.view-title { letter-spacing: -.025em; }
+#nowTime, .count, .calendar-title { font-variant-numeric: tabular-nums; }
+::selection { background: color-mix(in srgb, var(--color-primary) 28%, transparent); }
+
+/* Seletor de idioma PT | EN (mesma família visual do seletor de tema) */
+.lang-switch {
+  --seg: 48px;
+  grid-template-columns: repeat(2, var(--seg));
+  padding: 3px;
+}
+.config-appearance .config-option { align-items: center; gap: 16px; }
+.config-appearance .opt-label { font-weight: 500; }
+.config-appearance .theme-switch { flex-shrink: 0; }
+.lang-switch button { height: 28px; font-weight: 700; font-size: .74rem; letter-spacing: .02em; }
+.lang-switch .theme-thumb { top: 3px; height: 28px; transition: transform .38s var(--ease-spring); }
+.lang-switch button:active { transform: scale(.92); }
+.app[data-lang-pref="pt-BR"] .theme-switch.lang-switch { --i: 0; }
+.app[data-lang-pref="en-US"] .theme-switch.lang-switch { --i: 1; }
+
+/* Troca de tela: a nova visão entra suave */
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } }
+.view.is-active { animation: rise .38s var(--ease-out); }
+
+/* Painel de detalhes lateral: desliza com mola e o conteúdo chega logo depois */
+.details { transition: transform .46s var(--ease-out), box-shadow .3s; }
+.details.is-open { box-shadow: -18px 0 44px rgba(0, 0, 0, .2); }
+.details.is-open .details-body { animation: rise .45s .08s var(--ease-out) backwards; }
+
+/* Painel do dia (calendário): conteúdo reaparece a cada dia selecionado */
+.day-body > * { animation: rise .32s var(--ease-out) backwards; }
+.day-body > *:nth-child(2) { animation-delay: .04s; }
+.day-body > *:nth-child(3) { animation-delay: .08s; }
+.day-backdrop:not([hidden]) { animation: fade .25s; }
+.day-panel.is-open { animation: pop .34s var(--ease-spring); }
+
+/* Janelas (modais) */
+dialog.modal[open] { animation: pop .3s var(--ease-spring); }
+dialog.modal[open]::backdrop { animation: fade .25s; }
+
+/* Microinterações */
+.btn { transition: transform .16s var(--ease-out), box-shadow .2s, background-color .2s, color .2s, border-color .2s; }
+.btn:not(:disabled):hover { transform: translateY(-1px); }
+.btn:not(:disabled):active { transform: scale(.96); }
+.task, .card { transition: transform .22s var(--ease-out), box-shadow .22s, border-color .2s, background-color .2s, opacity .25s; }
+.task:hover, .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.check { transition: transform .18s var(--ease-spring), background-color .2s, border-color .2s; }
+.checkbox:active .check { transform: scale(.82); }
+.menu-link { transition: background-color .2s, color .2s, transform .2s var(--ease-out); }
+.menu-link:hover { transform: translateX(3px); }
+.menu-link.is-active { transform: none; }
+.switch .slider, .switch .slider::before { transition-timing-function: var(--ease-spring); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .btn:hover, .task:hover, .card:hover, .menu-link:hover { transform: none; }
+}

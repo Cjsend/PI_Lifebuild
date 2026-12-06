@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="{{ 'en' if lang() == 'en' else 'pt-BR' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ L('LifeBuild — Rotina diária organizada', 'LifeBuild — Your daily routine, organized') }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ L(SITE.description, SITE_DESC_EN) }}{% endblock %}">
+  {# Páginas públicas indexáveis NÃO enviam noindex; o ambiente de teste é coberto por X-Robots-Tag e robots.txt #}
+  {% block robots %}<meta name="robots" content="index, follow, max-image-preview:large">{% endblock %}
+  <link rel="canonical" href="{{ SITE_URL }}{% block canonical_path %}{{ '' if request.path == '/' else request.path }}{% endblock %}">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+
+  <meta property="og:site_name" content="LifeBuild">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="{{ 'en_US' if lang() == 'en' else 'pt_BR' }}">
+  <meta property="og:title" content="{{ self.title() }}">
+  <meta property="og:description" content="{{ self.description() }}">
+  <meta property="og:url" content="{{ SITE_URL }}{{ self.canonical_path() }}">
+  <meta property="og:image" content="{{ SITE_URL }}{{ url_for('static', filename='img/og-image.png') }}">
+  <meta property="og:image:alt" content="{{ L('LifeBuild: app web para organizar a rotina diária', 'LifeBuild: web app to organize your daily routine') }}">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+  {% block head_extra %}{% endblock %}
+  {% block jsonld %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">{{ L('Pular para o conteúdo', 'Skip to content') }}</a>
+  <header class="site-header">
+    <a class="logo" href="{{ url_for('index') }}" aria-label="{{ L('LifeBuild - página inicial', 'LifeBuild - home') }}">Life<span>Build</span></a>
+    <nav aria-label="{{ L('Navegação principal', 'Main navigation') }}">
+      <a href="{{ url_for('index') }}#recursos">{{ L('Recursos', 'Features') }}</a>
+      <a href="{{ url_for('index') }}#faq">{{ L('Perguntas', 'FAQ') }}</a>
+      <a class="btn-link" href="{{ url_for('login') }}">{{ L('Entrar', 'Sign in') }}</a>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% if msgs %}
+        <div class="flashes" role="status" aria-live="polite">
+          {% for cat, m in msgs %}<p class="flash flash-{{ cat }}">{{ m }}</p>{% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <p>© {{ now_year() }} LifeBuild. {{ L('Todos os direitos reservados.', 'All rights reserved.') }}</p>
+    {% if SITE.email or SITE.phone or SITE.address %}
+    <address>
+      <strong>LifeBuild</strong>
+      {% if SITE.address %}<span>{{ SITE.address }}</span>{% endif %}
+      {% if SITE.phone %}<a href="tel:{{ SITE.phone|replace(' ','') }}">{{ SITE.phone }}</a>{% endif %}
+      {% if SITE.email %}<a href="mailto:{{ SITE.email }}">{{ SITE.email }}</a>{% endif %}
+    </address>
+    {% endif %}
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

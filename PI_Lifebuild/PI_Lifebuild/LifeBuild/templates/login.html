@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ L("Entrar — LifeBuild", "Sign in — LifeBuild") }}{% endblock %}
+{% block description %}{{ L("Acesse sua conta LifeBuild para ver e organizar sua rotina diária.", "Sign in to your
+LifeBuild account to view and organize your daily routine.") }}{% endblock %}
+{# Intencional: tela de login é conteúdo "fino"; fica fora do índice mas os links continuam sendo seguidos #}
+{% block robots %}
+<meta name="robots" content="noindex, follow">{% endblock %}
+{% block content %}
+<section class="auth-box" aria-labelledby="t">
+  <h1 id="t">{{ L("Entrar no", "Sign in to") }} <span class="destaque">LifeBuild</span></h1>
+  <form method="post" action="{{ url_for('login') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="email">{{ L("E-mail", "Email") }}</label>
+    <input type="email" id="email" name="email" autocomplete="username"
+      placeholder="{{ L('voce@exemplo.com', 'you@example.com') }}" required>
+    <label for="password">{{ L("Senha", "Password") }}</label>
+    <input type="password" id="password" name="password" autocomplete="current-password" required>
+    <label class="check"><input type="checkbox" name="remember"> {{ L("Manter conectado por 30 dias", "Keep me signed in
+      for 30 days") }}</label>
+    <button class="btn" type="submit">{{ L("Entrar", "Sign in") }}</button>
+    <p class="alt">{{ L("Não tem conta?", "No account yet?") }} <a href="{{ url_for('cadastrar') }}">{{ L("Cadastre-se",
+        "Sign up") }}</a></p>
+  </form>
+</section>
+{% endblock %}

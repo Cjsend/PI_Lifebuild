@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="{{ 'en' if lang() == 'en' else 'pt-BR' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ L("Painel administrativo", "Admin panel") }} — LifeBuild</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+</head>
+<body class="admin-page">
+  <header class="site-header">
+    <a class="logo" href="{{ url_for('inicio') }}">Life<span>Build</span> <small class="badge">ADM</small></a>
+    <nav aria-label="{{ L('Navegação do painel', 'Panel navigation') }}">
+      <span class="muted">{{ L("Sessão", "Session") }}: {{ nome }}</span>
+      <a href="{{ url_for('inicio') }}">{{ L("Voltar ao app", "Back to app") }}</a>
+      <form method="post" action="{{ url_for('logout') }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost" type="submit">{{ L("Sair", "Sign out") }}</button>
+      </form>
+    </nav>
+  </header>
+  <main id="conteudo">
+    <h1>{{ L("Painel administrativo", "Admin panel") }}</h1>
+    <div class="cards stats">
+      <section class="card"><h2>{{ L("Usuários", "Users") }}</h2><p class="stat">{{ total }}</p></section>
+      <section class="card"><h2>{{ L("Administradores", "Administrators") }}</h2><p class="stat">{{ total_admins }}</p></section>
+    </div>
+    <section class="card table-card" aria-labelledby="t-usuarios">
+      <h2 id="t-usuarios">{{ L("Usuários cadastrados", "Registered users") }}</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">{{ L("Nome", "Name") }}</th><th scope="col">{{ L("E-mail", "Email") }}</th><th scope="col">{{ L("Perfil", "Role") }}</th><th scope="col">{{ L("Criado em", "Created") }}</th><th scope="col">ID</th></tr></thead>
+          <tbody>
+          {% for u in usuarios %}
+            <tr><td>{{ u.nome }}</td><td>{{ u.email }}</td>
+                <td>{% if u.papel == 'admin' %}<span class="badge">ADM</span>{% else %}{{ L('Usuário', 'User') }}{% endif %}</td>
+                <td>{{ u.criadoEm[:10] if u.criadoEm else '—' }}</td><td><code>{{ u.id }}</code></td></tr>
+          {% else %}<tr><td colspan="5">{{ L("Nenhum usuário.", "No users.") }}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">{{ L("Somente leitura. Senhas e hashes nunca são exibidos.", "Read-only. Passwords and hashes are never shown.") }}</p>
+    </section>
+  </main>
+</body>
+</html>
